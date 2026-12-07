@@ -26,8 +26,7 @@ namespace ErrorCodes
 namespace
 {
 
-/// A write torn by a crash leaves a truncated entry at the end of the log. Any other error, such as an I/O error,
-/// says nothing about the contents of the log, so it must not be treated as one: the log would be rewritten without the unread entries.
+/// Only a torn write truncates the log. On any other error the log must not be rewritten, or its unread entries are lost.
 bool isTornWrite(const Exception & e)
 {
     return e.code() == ErrorCodes::ATTEMPT_TO_READ_AFTER_EOF || e.code() == ErrorCodes::CANNOT_READ_ALL_DATA;
@@ -191,7 +190,6 @@ void PersistentRemovalQueue::appendToLogImpl(EntryType entry_type, const StoredO
     auto buf = disk->writeFile(log_path, /* buf_size */ DBMS_DEFAULT_BUFFER_SIZE, WriteMode::Append, /* settings */ {});
 
     /// Write version header if this is a new file.
-    /// An empty or corrupt file cannot exist here: `load` and a failed append make `compactLog` rewrite it with a valid header.
     if (!file_exists)
     {
         UInt32 version = CURRENT_VERSION;

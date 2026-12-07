@@ -268,8 +268,7 @@ void IDisk::checkAccessImpl(const String & path)
 try
 {
     const std::string_view payload("test", 4);
-    /// The probe file is removed right after the check, and its blobs are removed in background:
-    /// it must not be left in the filesystem cache until then.
+    /// The blobs of the probe file are removed in background, so it must not stay in the filesystem cache.
     auto read_settings = getReadSettings();
     read_settings.enable_filesystem_cache = false;
     auto write_settings = getWriteSettings();

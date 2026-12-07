@@ -17,7 +17,6 @@ class MetadataStorageFromCacheObjectStorage : public IMetadataStorage
 public:
     /// `object_storage_` is the object storage of the wrapped disk. It is asked whether it is read-only on every
     /// call of `hasDeadBlobsQueue`, because its `readonly` setting may change on config reload.
-    /// `cached_object_storage_` is the object storage of this disk: it drops the cache entries of the removed blobs.
     MetadataStorageFromCacheObjectStorage(
         MetadataStoragePtr underlying_, ObjectStoragePtr object_storage_, std::shared_ptr<CachedObjectStorage> cached_object_storage_);
     ~MetadataStorageFromCacheObjectStorage() override = default;
@@ -104,7 +103,7 @@ private:
     mutable std::mutex removed_objects_mutex;
     InMemoryRemovalQueue objects_to_remove TSA_GUARDED_BY(removed_objects_mutex);
 
-    /// Drops the cache entries of the blobs removed by a committed transaction, queues them and wakes up the blob killer.
+    /// Queues the blobs removed by a committed transaction and wakes up the blob killer.
     void submitForRemoval(const StoredObjects & blobs);
 
     std::mutex dead_blobs_queued_callback_mutex;

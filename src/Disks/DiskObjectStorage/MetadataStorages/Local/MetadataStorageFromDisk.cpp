@@ -26,7 +26,6 @@ bool isRoot(const std::string & path)
     return normalized.empty() || normalized == "." || normalized == "./";
 }
 
-/// Skips `SYSTEM_METADATA_DIR`, which is not a part of the disk contents.
 class DirectoryIteratorSkippingSystemMetadata final : public IDirectoryIterator
 {
 public:

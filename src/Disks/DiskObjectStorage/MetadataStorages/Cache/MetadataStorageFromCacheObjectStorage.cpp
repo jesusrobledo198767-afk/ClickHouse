@@ -285,11 +285,8 @@ void MetadataStorageFromCacheObjectStorage::submitForRemoval(const StoredObjects
         objects_to_remove.submitForRemoval(blobs);
     }
 
-    /// A new file may get the key of a removed blob before the blob killer runs: a `plain_rewritable` storage derives
-    /// keys from paths, and a move copies the blob through the wrapped object storage, which does not drop the cache.
-    /// So the cache entries are dropped right away, otherwise a read of the new file could return the cached old data.
-    /// This runs after the metadata is committed, so an error must not reach the disk transaction: it would roll back
-    /// the blobs that the committed metadata refers to. The blobs are already queued, so the blob killer drops them later.
+    /// Dropped right away: with `plain_rewritable`, a new file may reuse the key of a removed blob before the blob killer runs.
+    /// The metadata is already committed, so an error must not roll back the transaction; the blob killer retries later.
     try
     {
         cached_object_storage->removeObjectsIfExist(blobs);

@@ -81,7 +81,6 @@ protected:
         fs::remove_all(path);
     }
 
-    /// Downloads the whole blob into the cache on behalf of `origin`.
     void cacheBlob(const DB::StoredObject & blob, const DB::FileCacheOriginInfo & origin) const
     {
         const auto key = DB::FileCacheKey::fromPath(blob.remote_path);
@@ -118,8 +117,6 @@ protected:
     std::shared_ptr<DB::DiskObjectStorage> disk;
 };
 
-/// A new file may get the key of a removed blob before the blob killer of the cache disk runs, so the cache entries
-/// of the removed blobs must be dropped by the commit itself, not only by the killer.
 TEST_F(CachedMetadataStorageTest, CommitDropsCacheOfRemovedBlobs)
 {
     const DB::StoredObject blob("blob", "f.txt", 3);
@@ -141,15 +138,13 @@ TEST_F(CachedMetadataStorageTest, CommitDropsCacheOfRemovedBlobs)
     EXPECT_EQ(cache->getFileSegmentsNum(), 0);
 }
 
-/// The cache entries are dropped after the metadata is committed, so a failure to drop them must not make
-/// the disk transaction roll back the blobs it has written: the committed metadata already refers to them.
 TEST_F(CachedMetadataStorageTest, FailedCacheDropKeepsCommittedBlobs)
 {
     writeFile("f.txt", "OLD");
     const auto old_blobs = disk->getStorageObjects("f.txt");
     ASSERT_EQ(old_blobs.size(), 1);
 
-    /// The entry belongs to another user of the cache, so dropping it on behalf of the disk throws `FILECACHE_ACCESS_DENIED`.
+    /// An entry of another user makes the cache drop throw `FILECACHE_ACCESS_DENIED`.
     cacheBlob(old_blobs.front(), DB::FileCacheOriginInfo("another_user", /*weight_=*/0));
     ASSERT_EQ(cache->getFileSegmentsNum(), 1);
 

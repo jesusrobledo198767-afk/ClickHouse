@@ -25,7 +25,6 @@ namespace DB::ErrorCodes
 namespace
 {
 
-/// Returns the given bytes of a file, then fails as an I/O error does.
 class FailingReadBuffer : public DB::ReadBufferFromFileBase
 {
 public:
@@ -51,14 +50,12 @@ private:
     std::string data;
 };
 
-/// Fails a write after the file is opened, as a write error such as `ENOSPC` does: the file is created but stays empty.
 class FailingDisk : public DB::DiskLocal
 {
 public:
     using DiskLocal::DiskLocal;
 
     bool fail_next_write = false;
-    /// The next read of a file returns this many bytes of it and then fails.
     mutable std::optional<size_t> fail_next_read_after;
 
     [[nodiscard]] std::unique_ptr<DB::ReadBufferFromFileBase> readFileIfExists(
@@ -213,7 +210,6 @@ TEST_F(PersistentRemovalQueueTest, ReadErrorKeepsLog)
     };
     const auto log_before = read_log();
 
-    /// In the version header, and in the middle of the first entry.
     for (size_t fail_after : {0, 6})
     {
         disk->fail_next_read_after = fail_after;
